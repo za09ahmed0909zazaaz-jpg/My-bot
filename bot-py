@@ -1,0 +1,43 @@
+import os, asyncio
+from telegram import Update
+from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTypes
+from telegram.request import HTTPXRequest
+import yt_dlp
+
+TOKEN = '9284706554:AAFx70nmpPxWfyoJHPlXSGOnaylBzG7eOec'
+
+def do_download(url):
+    ydl_opts = {
+        'outtmpl': 'video.mp4',
+        'format': 'bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/best[height<=480]/best',
+        'quiet': True,
+        'no_warnings': True,
+        'noplaylist': True,
+        'concurrent_fragment_downloads': 8,
+        'socket_timeout': 10,
+        'retries': 5,
+        'fragment_retries': 5,
+    }
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.download([url])
+
+async def download(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    url = update.message.text
+    if "tiktok.com" not in url and "vt.tiktok" not in url and "vm.tiktok" not in url and "youtube.com" not in url and "youtu.be" not in url and "instagram.com" not in url:
+        await update.message.reply_text("ابعت لينك تيك توك او يوتيوب او انستا بس")
+        return
+    await update.message.reply_text("بنزلهولك بسرعة... ⚡")
+    try:
+        if os.path.exists('video.mp4'):
+            os.remove('video.mp4')
+        await asyncio.to_thread(do_download, url)
+        await update.message.reply_video(video=open('video.mp4', 'rb'), read_timeout=180)
+        os.remove('video.mp4')
+    except Exception as e:
+        await update.message.reply_text("النت علق ثانية، ابعت اللينك تاني ❤️")
+
+request = HTTPXRequest(read_timeout=180, write_timeout=180, connect_timeout=30, pool_timeout=180)
+app = ApplicationBuilder().token(TOKEN).request(request).build()
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, download))
+print("البوت شغال...")
+app.run_polling()
